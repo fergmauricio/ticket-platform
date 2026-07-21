@@ -1,0 +1,178 @@
+services:
+  # ---------- Infraestrutura ----------
+
+  postgres-identity:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - identity_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-catalog:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - catalog_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-inventory:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - inventory_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-order:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: order_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - order_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-payment:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payment
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - payment_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672" # painel: http://localhost:15672 (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # ---------- Serviços da aplicação ----------
+
+  identity-service:
+    build: ./services/identity-service
+    env_file: ./services/identity-service/.env
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres-identity:
+        condition: service_healthy
+
+  catalog-service:
+    build: ./services/catalog-service
+    env_file: ./services/catalog-service/.env
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres-catalog:
+        condition: service_healthy
+
+  inventory-service:
+    build: ./services/inventory-service
+    env_file: ./services/inventory-service/.env
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  order-service:
+    build: ./services/order-service
+    env_file: ./services/order-service/.env
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  payment-service:
+    build: ./services/payment-service
+    env_file: ./services/payment-service/.env
+    ports:
+      - "3005:3005"
+    depends_on:
+      postgres-payment:
+        condition: service_healthy
+
+  notification-service:
+    build: ./services/notification-service
+    env_file: ./services/notification-service/.env
+    ports:
+      - "3006:3006"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  gateway:
+    build: ./services/gateway
+    env_file: ./services/gateway/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - identity-service
+      - catalog-service
+      - inventory-service
+      - order-service
+
+  frontend:
+    build: ./frontend/web-app
+    ports:
+      - "5173:5173"
+    depends_on:
+      - gateway
+
+volumes:
+  identity_data:
+  catalog_data:
+  inventory_data:
+  order_data:
+  payment_data:

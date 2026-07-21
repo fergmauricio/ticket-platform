@@ -1,0 +1,46 @@
+# Este arquivo é aplicado automaticamente pelo docker compose junto com o
+# docker-compose.yml principal. Ele monta o código-fonte como volume para
+# permitir hot-reload sem precisar rebuildar a imagem a cada alteração.
+#
+# Para rodar SEM hot-reload (mais parecido com produção), use:
+#   docker compose -f docker-compose.yml up --build
+
+services:
+  identity-service:
+    volumes:
+      - ./services/identity-service/src:/app/src
+    command: npm run dev
+
+  catalog-service:
+    volumes:
+      - ./services/catalog-service/src:/app/src
+    command: npm run dev
+
+  inventory-service:
+    volumes:
+      - ./services/inventory-service/src:/app/src
+    command: npm run dev
+
+  order-service:
+    volumes:
+      - ./services/order-service/src:/app/src
+    command: npm run dev
+
+  payment-service:
+    volumes:
+      - ./services/payment-service/src:/app/src
+    command: npm run dev
+
+  notification-service:
+    volumes:
+      - ./services/notification-service/src:/app/src
+    command: npm run dev
+
+  gateway:
+    volumes:
+      - ./services/gateway/src:/app/src
+    command: npm run dev
+
+  frontend:
+    volumes:
+      - ./frontend/web-app/src:/app/src
